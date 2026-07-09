@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>314(a) Screening Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f6fa; color: #2d3436; }
+
+        .header { background: #1e272e; color: white; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; }
+        .header h1 { font-size: 22px; font-weight: 600; }
+        .header .subtitle { color: #b2bec3; font-size: 13px; margin-top: 4px; }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        .stat-card .label { font-size: 12px; color: #636e72; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; color: #2d3436; }
+        .stat-card .sub { font-size: 12px; color: #b2bec3; margin-top: 4px; }
+
+        .panel { background: white; border-radius: 10px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        .panel h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+        .upload-zone { border: 2px dashed #dfe6e9; border-radius: 8px; padding: 40px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .upload-zone:hover, .upload-zone.dragover { border-color: #0984e3; background: #f0f8ff; }
+        .upload-zone input { display: none; }
+        .upload-zone .icon { font-size: 40px; margin-bottom: 12px; }
+        .upload-zone p { color: #636e72; font-size: 14px; }
+        .upload-zone .filename { color: #0984e3; font-weight: 600; margin-top: 8px; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: #0984e3; color: white; }
+        .btn-primary:hover:not(:disabled) { background: #0773c5; }
+        .btn-success { background: #00b894; color: white; }
+        .btn-success:hover:not(:disabled) { background: #00a381; }
+        .btn-danger { background: #d63031; color: white; }
+        .btn-danger:hover:not(:disabled) { background: #c0392b; }
+        .btn-outline { background: transparent; border: 1px solid #dfe6e9; color: #636e72; }
+        .btn-outline:hover:not(:disabled) { border-color: #0984e3; color: #0984e3; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; padding: 10px 12px; background: #f5f6fa; color: #636e72; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #dfe6e9; position: sticky; top: 0; }
+        td { padding: 10px 12px; border-bottom: 1px solid #f1f2f6; }
+        tr:hover td { background: #f8f9ff; }
+
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-tier1 { background: #d63031; color: white; font-weight: 700; }
+        .badge-tier2 { background: #e17055; color: white; font-weight: 700; }
+        .badge-ssn { background: #ffe0e0; color: #d63031; }
+        .badge-name { background: #e0f0ff; color: #0984e3; }
+        .badge-phone { background: #e8f5e9; color: #00b894; }
+        .badge-email { background: #f3e5f5; color: #6c5ce7; }
+        .badge-addr { background: #fff8e1; color: #fdcb6e; }
+
+        .table-wrapper { max-height: 500px; overflow-y: auto; border: 1px solid #dfe6e9; border-radius: 8px; }
+
+        .upload-list { list-style: none; }
+        .upload-list li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f2f6; }
+        .upload-list li:last-child { border-bottom: none; }
+        .upload-list .batch-info { display: flex; flex-direction: column; }
+        .upload-list .batch-name { font-weight: 600; font-size: 14px; }
+        .upload-list .batch-meta { font-size: 12px; color: #b2bec3; margin-top: 2px; }
+
+        .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid #dfe6e9; border-top-color: #0984e3; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
+        .alert-info { background: #e0f0ff; color: #0984e3; }
+        .alert-success { background: #e8f5e9; color: #00b894; }
+        .alert-error { background: #ffe0e0; color: #d63031; }
+
+        .empty-state { text-align: center; padding: 40px; color: #b2bec3; }
+        .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .summary-item { background: #f5f6fa; border-radius: 8px; padding: 16px; text-align: center; }
+        .summary-item .num { font-size: 32px; font-weight: 700; }
+        .summary-item .lbl { font-size: 12px; color: #636e72; margin-top: 4px; }
+        .summary-item.tier1 .num { color: #d63031; }
+        .summary-item.tier2 .num { color: #e17055; }
+        .summary-item.total .num { color: #0984e3; }
+
+        .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .filter-bar select, .filter-bar input { padding: 8px 12px; border: 1px solid #dfe6e9; border-radius: 6px; font-size: 13px; }
+        .filter-bar input { flex: 1; min-width: 200px; }
+
+        .tab-bar { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 2px solid #dfe6e9; }
+        .tab { padding: 12px 24px; cursor: pointer; font-size: 14px; font-weight: 600; color: #b2bec3; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+        .tab:hover { color: #636e72; }
+        .tab.active { color: #0984e3; border-bottom-color: #0984e3; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .results-subtab { display: none; }
+        .results-subtab.active { display: block; }
+
+        .match-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; min-width: 120px; }
+        .match-bar .bar-match { background: #d63031; }
+        .match-bar .bar-partial { background: #e17055; }
+        .match-bar .bar-clear { background: #00b894; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>314(a) Screening Tool</h1>
+            <div class="subtitle">FinCEN 314(a) compliance screening — Continental Bank</div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-outline btn-sm" onclick="refreshUserBase()" id="refreshBtn">Refresh User Base</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats Row -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="label">Master 314(a) Subjects</div>
+                <div class="value" id="statSubjects">—</div>
+                <div class="sub" id="statBatches">0 batches uploaded</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">User Base (Continental)</div>
+                <div class="value" id="statUsers">—</div>
+                <div class="sub" id="statUsersSSN">— with SSN</div>
+                <div class="sub" id="statUsersAsOn" style="color:#0984e3; font-size:11px;"></div>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid #d63031;">
+                <div class="label">Tier 1 — High Severity</div>
+                <div class="value" id="statTier1" style="color:#d63031">—</div>
+                <div class="sub">Exact match (SSN, Name+DOB, Name+Address)</div>
+                <div class="sub" id="statTier1Review" style="font-size:11px; margin-top:4px;"></div>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid #e17055;">
+                <div class="label">Tier 2 — Medium Severity</div>
+                <div class="value" id="statTier2" style="color:#e17055">—</div>
+                <div class="sub">Partial match (needs investigation)</div>
+                <div class="sub" id="statTier2Review" style="font-size:11px; margin-top:4px;"></div>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid #00b894;">
+                <div class="label">Review Status</div>
+                <div class="value" id="statPending" style="font-size:22px;">—</div>
+                <div class="sub" id="statReviewDetail"></div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+            <div class="tab active" data-tab="upload">Upload & Screen</div>
+            <div class="tab" data-tab="results">Screening Results</div>
+            <div class="tab" data-tab="history">Upload History</div>
+        </div>
+
+        <!-- Tab: Upload & Screen -->
+        <div class="tab-content active" id="tab-upload">
+            <div class="two-col">
+                <div class="panel">
+                    <h2>Upload 314(a) CSV</h2>
+                    <div class="upload-zone" id="dropZone">
+                        <input type="file" id="fileInput" accept=".csv">
+                        <div class="icon">&#128196;</div>
+                        <p>Drop CSV file here or click to browse</p>
+                        <div class="filename" id="fileName"></div>
+                    </div>
+                    <div style="margin-top: 16px; display: flex; gap: 8px;">
+                        <button class="btn btn-primary" id="uploadBtn" disabled onclick="uploadFile()">Upload to Master List</button>
+                    </div>
+                    <div id="uploadStatus" style="margin-top: 12px;"></div>
+                </div>
+                <div class="panel">
+                    <h2>Run Screening</h2>
+                    <p style="color: #636e72; font-size: 14px; margin-bottom: 16px;">
+                        Screens the <strong>entire master 314(a) list</strong> (all uploads combined) against your Continental user base using tiered matching logic.
+                    </p>
+                    <div style="background: #f5f6fa; border-radius: 8px; padding: 16px; margin-bottom: 16px; font-size: 13px;">
+                        <strong>Tier 1 — High Severity (Exact Match):</strong>
+                        <ul style="margin: 8px 0 12px 20px; color: #636e72;">
+                            <li>SSN/TIN exact match</li>
+                            <li>Full Name + DOB (case-insensitive)</li>
+                            <li>Full Name + Address (street + zip)</li>
+                        </ul>
+                        <strong>Tier 2 — Medium Severity (Partial Match):</strong>
+                        <ul style="margin: 8px 0 0 20px; color: #636e72;">
+                            <li>Last Name + DOB only</li>
+                            <li>Name + ZIP</li>
+                            <li>Phone or Email exact match</li>
+                            <li>Name transposition + DOB</li>
+                        </ul>
+                    </div>
+                    <button class="btn btn-success" id="screenBtn" onclick="runScreening()">Run Screening Now</button>
+                    <div id="screenStatus" style="margin-top: 12px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Results -->
+        <div class="tab-content" id="tab-results">
+
+            <!-- Sub-tabs within Results -->
+            <div style="display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #dfe6e9;">
+                <div class="tab active" data-subtab="batch-summary" onclick="switchResultsView('batch-summary')">Batch Summary</div>
+                <div class="tab" data-subtab="user-matches" onclick="switchResultsView('user-matches')">User-Level Matches</div>
+            </div>
+
+            <!-- Sub-tab 1: Batch Summary -->
+            <div class="results-subtab active" id="subtab-batch-summary">
+                <div class="panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h2 style="margin-bottom: 0;">Screening Results by Upload Batch</h2>
+                        <button class="btn btn-outline btn-sm" onclick="loadBatchSummary()">Refresh</button>
+                    </div>
+                    <p style="color: #636e72; font-size: 13px; margin-bottom: 16px;">
+                        Match vs No Match breakdown for each uploaded 314(a) CSV.
+                    </p>
+
+                    <div class="summary-grid" id="resultsSummary" style="display:none;">
+                        <div class="summary-item total"><div class="num" id="sumTotal">0</div><div class="lbl">Total Matches (for review)</div></div>
+                        <div class="summary-item tier1" style="border-left: 4px solid #d63031;"><div class="num" id="sumTier1">0</div><div class="lbl">HIGH — Tier 1 (Exact Match)</div></div>
+                        <div class="summary-item tier2" style="border-left: 4px solid #e17055;"><div class="num" id="sumTier2">0</div><div class="lbl">MEDIUM — Tier 2 (Partial Match)</div></div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Source CSV</th>
+                                    <th>Uploaded On</th>
+                                    <th>Total Subjects</th>
+                                    <th>Matched</th>
+                                    <th>No Match</th>
+                                    <th style="color:#d63031;">Tier 1 (High)</th>
+                                    <th style="color:#e17055;">Tier 2 (Medium)</th>
+                                    <th>Match Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batchSummaryBody">
+                                <tr><td colspan="8" class="empty-state"><p>No screening results yet. Upload a CSV and run screening.</p></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-tab 2: User-Level Matches -->
+            <div class="results-subtab" id="subtab-user-matches" style="display:none;">
+                <div class="panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h2 style="margin-bottom: 0;">User-Level Match Details</h2>
+                        <div class="btn-group">
+                            <button class="btn btn-outline btn-sm" onclick="loadResults()">Refresh</button>
+                            <button class="btn btn-primary btn-sm" onclick="exportResults()">Export CSV</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-bar">
+                        <select id="filterTier" onchange="applyFilters()">
+                            <option value="">All Severities</option>
+                            <option value="Tier 1">High (Tier 1)</option>
+                            <option value="Tier 2">Medium (Tier 2)</option>
+                        </select>
+                        <select id="filterType" onchange="applyFilters()">
+                            <option value="">All Match Types</option>
+                            <option value="SSN/TIN">SSN/TIN</option>
+                            <option value="Full Name + DOB">Full Name + DOB</option>
+                            <option value="Full Name + Address">Full Name + Address</option>
+                            <option value="Last Name + DOB">Last Name + DOB</option>
+                            <option value="Name + ZIP">Name + ZIP</option>
+                            <option value="Phone">Phone</option>
+                            <option value="Email">Email</option>
+                            <option value="Name Transposition + DOB">Name Transposition</option>
+                        </select>
+                        <select id="filterBatch" onchange="applyFilters()">
+                            <option value="">All Batches</option>
+                        </select>
+                        <input type="text" id="filterSearch" placeholder="Search by name, UID, tracking #..." oninput="applyFilters()">
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Severity</th>
+                                    <th>Match Type</th>
+                                    <th>Source CSV</th>
+                                    <th>Tracking #</th>
+                                    <th>Subject Name</th>
+                                    <th>Subject DOB</th>
+                                    <th>User Name</th>
+                                    <th>User DOB</th>
+                                    <th>SSN (last 4)</th>
+                                    <th>Bright UID</th>
+                                    <th>Details</th>
+                                    <th>Review</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsBody">
+                                <tr><td colspan="12" class="empty-state"><p>No results yet. Upload a 314(a) CSV and run screening.</p></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: History -->
+        <div class="tab-content" id="tab-history">
+            <div class="panel">
+                <h2>Upload History (Master 314a List)</h2>
+                <p style="color: #636e72; font-size: 13px; margin-bottom: 16px;">
+                    Each uploaded CSV is added to the master list. Screening always runs against the full accumulated list.
+                </p>
+                <ul class="upload-list" id="uploadHistory">
+                    <li class="empty-state"><div class="icon">&#128203;</div><p>No uploads yet.</p></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allResults = [];
+
+        // --- Main Tabs ---
+        document.querySelectorAll('.tab-bar > .tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Only handle main tabs (not sub-tabs)
+                if (!tab.dataset.tab) return;
+                document.querySelectorAll('.tab-bar > .tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+                if (tab.dataset.tab === 'results') { loadBatchSummary(); loadResults(); }
+                if (tab.dataset.tab === 'history') loadHistory();
+            });
+        });
+
+        // --- Results Sub-tabs ---
+        function switchResultsView(view) {
+            document.querySelectorAll('[data-subtab]').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.results-subtab').forEach(s => { s.style.display = 'none'; s.classList.remove('active'); });
+            document.querySelector(`[data-subtab="${view}"]`).classList.add('active');
+            const panel = document.getElementById('subtab-' + view);
+            panel.style.display = 'block';
+            panel.classList.add('active');
+            if (view === 'batch-summary') loadBatchSummary();
+            if (view === 'user-matches') loadResults();
+        }
+
+        // --- Batch Summary ---
+        async function loadBatchSummary() {
+            try {
+                const resp = await fetch('/api/results/batch-summary');
+                const batches = await resp.json();
+                const body = document.getElementById('batchSummaryBody');
+
+                if (!batches.length) {
+                    body.innerHTML = '<tr><td colspan="8" class="empty-state"><p>No screening results yet.</p></td></tr>';
+                    return;
+                }
+
+                // Populate batch filter dropdown in user-matches view
+                const filterBatch = document.getElementById('filterBatch');
+                const currentVal = filterBatch.value;
+                filterBatch.innerHTML = '<option value="">All Batches</option>';
+                batches.forEach(b => {
+                    filterBatch.innerHTML += `<option value="${b.filename}">${b.filename}</option>`;
+                });
+                filterBatch.value = currentVal;
+
+                // Calculate totals
+                let totalSubj = 0, totalMatched = 0, totalNoMatch = 0, totalT1 = 0, totalT2 = 0;
+                batches.forEach(b => {
+                    totalSubj += b.total_subjects;
+                    totalMatched += b.matched_subjects;
+                    totalNoMatch += b.no_match_subjects;
+                    totalT1 += b.tier1_subjects;
+                    totalT2 += b.tier2_only_subjects;
+                });
+
+                // Update summary cards
+                document.getElementById('sumTotal').textContent = totalMatched;
+                document.getElementById('sumTier1').textContent = totalT1;
+                document.getElementById('sumTier2').textContent = totalT2;
+                document.getElementById('resultsSummary').style.display = 'grid';
+
+                body.innerHTML = batches.map(b => {
+                    const matchRate = b.total_subjects ? ((b.matched_subjects / b.total_subjects) * 100).toFixed(1) : '0.0';
+                    const t1Pct = b.total_subjects ? (b.tier1_subjects / b.total_subjects * 100) : 0;
+                    const t2Pct = b.total_subjects ? (b.tier2_only_subjects / b.total_subjects * 100) : 0;
+                    const clearPct = 100 - t1Pct - t2Pct;
+
+                    return `<tr>
+                        <td><strong>${b.filename}</strong></td>
+                        <td>${new Date(b.uploaded_at).toLocaleDateString()}</td>
+                        <td style="text-align:center;">${b.total_subjects}</td>
+                        <td style="text-align:center; font-weight:700; color:${b.matched_subjects ? '#d63031' : '#00b894'};">${b.matched_subjects}</td>
+                        <td style="text-align:center; color:#00b894; font-weight:600;">${b.no_match_subjects}</td>
+                        <td style="text-align:center;"><span class="badge badge-tier1">${b.tier1_subjects}</span></td>
+                        <td style="text-align:center;"><span class="badge badge-tier2">${b.tier2_only_subjects}</span></td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <div class="match-bar" style="flex:1;">
+                                    <div class="bar-match" style="width:${t1Pct}%"></div>
+                                    <div class="bar-partial" style="width:${t2Pct}%"></div>
+                                    <div class="bar-clear" style="width:${clearPct}%"></div>
+                                </div>
+                                <span style="font-size:12px; color:#636e72;">${matchRate}%</span>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('') + `<tr style="background:#f5f6fa; font-weight:700;">
+                    <td>TOTAL</td>
+                    <td></td>
+                    <td style="text-align:center;">${totalSubj}</td>
+                    <td style="text-align:center; color:#d63031;">${totalMatched}</td>
+                    <td style="text-align:center; color:#00b894;">${totalNoMatch}</td>
+                    <td style="text-align:center;"><span class="badge badge-tier1">${totalT1}</span></td>
+                    <td style="text-align:center;"><span class="badge badge-tier2">${totalT2}</span></td>
+                    <td style="font-size:12px; color:#636e72;">${totalSubj ? ((totalMatched / totalSubj) * 100).toFixed(1) : '0.0'}%</td>
+                </tr>`;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // --- File upload ---
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFile();
+            }
+        });
+        fileInput.addEventListener('change', handleFile);
+
+        function handleFile() {
+            const file = fileInput.files[0];
+            if (file) {
+                document.getElementById('fileName').textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+                uploadBtn.disabled = false;
+            }
+        }
+
+        async function uploadFile() {
+            const file = fileInput.files[0];
+            if (!file) return;
+            uploadBtn.disabled = true;
+            document.getElementById('uploadStatus').innerHTML = '<span class="loading"></span> Uploading...';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const resp = await fetch('/api/upload', { method: 'POST', body: formData });
+                const data = await resp.json();
+                if (resp.ok) {
+                    document.getElementById('uploadStatus').innerHTML =
+                        `<div class="alert alert-success">Uploaded <strong>${data.records_added}</strong> subjects from ${data.filename}. Master list now has <strong>${data.total_subjects_in_master}</strong> total subjects.</div>`;
+                    loadStats();
+                    fileInput.value = '';
+                    document.getElementById('fileName').textContent = '';
+                } else {
+                    document.getElementById('uploadStatus').innerHTML = `<div class="alert alert-error">${data.detail || 'Upload failed'}</div>`;
+                }
+            } catch (e) {
+                document.getElementById('uploadStatus').innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`;
+            }
+            uploadBtn.disabled = false;
+        }
+
+        // --- Screening ---
+        async function runScreening() {
+            const btn = document.getElementById('screenBtn');
+            btn.disabled = true;
+            document.getElementById('screenStatus').innerHTML = '<span class="loading"></span> Screening in progress... This may take a few minutes.';
+
+            try {
+                const resp = await fetch('/api/screen', { method: 'POST' });
+                const data = await resp.json();
+                if (resp.ok) {
+                    document.getElementById('screenStatus').innerHTML =
+                        `<div class="alert alert-success">Screening complete! Screened <strong>${data.total_subjects_screened}</strong> subjects against <strong>${data.total_users_in_base.toLocaleString()}</strong> users.<br>
+                        <strong style="color:#d63031">${data.tier1_matches} Tier 1</strong> and <strong style="color:#e17055">${data.tier2_matches} Tier 2</strong> matches found.</div>`;
+                    loadStats();
+                    // Auto-switch to results tab
+                    document.querySelector('[data-tab="results"]').click();
+                } else {
+                    document.getElementById('screenStatus').innerHTML = `<div class="alert alert-error">${data.detail || 'Screening failed'}</div>`;
+                }
+            } catch (e) {
+                document.getElementById('screenStatus').innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`;
+            }
+            btn.disabled = false;
+        }
+
+        // --- Results ---
+        async function loadResults() {
+            try {
+                const resp = await fetch('/api/results');
+                allResults = await resp.json();
+                applyFilters();
+
+                const tier1 = allResults.filter(r => r.match_tier === 'Tier 1').length;
+                const tier2 = allResults.filter(r => r.match_tier === 'Tier 2').length;
+                document.getElementById('sumTotal').textContent = allResults.length;
+                document.getElementById('sumTier1').textContent = tier1;
+                document.getElementById('sumTier2').textContent = tier2;
+                document.getElementById('resultsSummary').style.display = allResults.length ? 'grid' : 'none';
+
+                document.getElementById('statTier1').textContent = tier1;
+                document.getElementById('statTier2').textContent = tier2;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function applyFilters() {
+            const tier = document.getElementById('filterTier').value;
+            const type = document.getElementById('filterType').value;
+            const batch = document.getElementById('filterBatch').value;
+            const search = document.getElementById('filterSearch').value.toLowerCase();
+
+            let filtered = allResults;
+            if (tier) filtered = filtered.filter(r => r.match_tier === tier);
+            if (type) filtered = filtered.filter(r => r.match_type === type);
+            if (batch) filtered = filtered.filter(r => r.batch_filename === batch);
+            if (search) {
+                filtered = filtered.filter(r =>
+                    (r.subject_first_name || '').toLowerCase().includes(search) ||
+                    (r.subject_last_name || '').toLowerCase().includes(search) ||
+                    (r.user_first_name || '').toLowerCase().includes(search) ||
+                    (r.user_last_name || '').toLowerCase().includes(search) ||
+                    (r.bright_uid || '').toLowerCase().includes(search) ||
+                    (r.tracking_number || '').toLowerCase().includes(search)
+                );
+            }
+
+            renderResults(filtered);
+        }
+
+        function renderResults(results) {
+            const body = document.getElementById('resultsBody');
+            if (!results.length) {
+                body.innerHTML = '<tr><td colspan="12" class="empty-state"><div class="icon">&#128269;</div><p>No matches found.</p></td></tr>';
+                return;
+            }
+
+            // Sort: Tier 1 first, then within each tier sort by match type
+            const sorted = [...results].sort((a, b) => {
+                if (a.match_tier !== b.match_tier) return a.match_tier < b.match_tier ? -1 : 1;
+                return (a.match_type || '').localeCompare(b.match_type || '');
+            });
+
+            let html = '';
+            let currentTier = '';
+
+            sorted.forEach(r => {
+                // Insert tier section header
+                if (r.match_tier !== currentTier) {
+                    currentTier = r.match_tier;
+                    const tierCount = sorted.filter(x => x.match_tier === currentTier).length;
+                    if (currentTier === 'Tier 1') {
+                        html += `<tr style="background:#fdf0f0;"><td colspan="12" style="padding:12px 16px; font-weight:700; font-size:14px; color:#d63031; border-bottom:2px solid #d63031;">
+                            HIGH SEVERITY — Tier 1: Exact Matches (${tierCount} results) — Compliance review required
+                        </td></tr>`;
+                    } else {
+                        html += `<tr style="background:#fef6f0;"><td colspan="12" style="padding:12px 16px; font-weight:700; font-size:14px; color:#e17055; border-bottom:2px solid #e17055;">
+                            MEDIUM SEVERITY — Tier 2: Partial Matches (${tierCount} results) — Investigation needed
+                        </td></tr>`;
+                    }
+                }
+
+                const tierClass = r.match_tier === 'Tier 1' ? 'badge-tier1' : 'badge-tier2';
+                const tierLabel = r.match_tier === 'Tier 1' ? 'HIGH' : 'MEDIUM';
+                let typeClass = 'badge-name';
+                if (r.match_type.includes('SSN')) typeClass = 'badge-ssn';
+                else if (r.match_type.includes('Phone')) typeClass = 'badge-phone';
+                else if (r.match_type.includes('Email')) typeClass = 'badge-email';
+                else if (r.match_type.includes('Address') || r.match_type.includes('ZIP')) typeClass = 'badge-addr';
+
+                const rowBg = r.match_tier === 'Tier 1' ? 'border-left: 3px solid #d63031;' : 'border-left: 3px solid #e17055;';
+
+                let reviewCell = '';
+                if (r.review_status === 'true_positive') {
+                    reviewCell = `<td><span class="badge" style="background:#d63031;color:white;">True Positive</span></td>`;
+                } else if (r.review_status === 'false_positive') {
+                    reviewCell = `<td><span class="badge" style="background:#00b894;color:white;">False Positive</span></td>`;
+                } else {
+                    reviewCell = `<td style="white-space:nowrap;">
+                        <button class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:11px;margin-right:4px;" onclick="markReview(${r.id},'true_positive')">TP</button>
+                        <button class="btn btn-success btn-sm" style="padding:4px 8px;font-size:11px;" onclick="markReview(${r.id},'false_positive')">FP</button>
+                    </td>`;
+                }
+
+                html += `<tr style="${rowBg}">
+                    <td><span class="badge ${tierClass}">${tierLabel}</span></td>
+                    <td><span class="badge ${typeClass}">${r.match_type}</span></td>
+                    <td style="font-size:12px;">${r.batch_filename || '—'}</td>
+                    <td>${r.tracking_number || '—'}</td>
+                    <td>${r.subject_first_name || ''} ${r.subject_last_name || ''}</td>
+                    <td>${r.subject_dob || '—'}</td>
+                    <td><strong>${r.user_first_name || ''} ${r.user_last_name || ''}</strong></td>
+                    <td>${r.user_dob || '—'}</td>
+                    <td>${r.user_ssn_last4 ? '***' + r.user_ssn_last4 : '—'}</td>
+                    <td style="font-size:11px; font-family:monospace;">${r.bright_uid || '—'}</td>
+                    <td style="font-size:11px; color:#636e72;">${r.match_details || ''}</td>
+                    ${reviewCell}
+                </tr>`;
+            });
+
+            body.innerHTML = html;
+        }
+
+        function exportResults() {
+            window.location.href = '/api/results/export';
+        }
+
+        // --- Review ---
+        async function markReview(resultId, status) {
+            const label = status === 'true_positive' ? 'True Positive' : 'False Positive';
+            if (!confirm(`Mark this match as ${label}?`)) return;
+
+            try {
+                const resp = await fetch(`/api/results/${resultId}/review/${status}`, { method: 'POST' });
+                const data = await resp.json();
+                if (resp.ok) {
+                    loadResults();
+                    loadReviewStats();
+                } else {
+                    alert('Failed: ' + (data.detail || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+
+        async function loadReviewStats() {
+            try {
+                const resp = await fetch('/api/review-stats');
+                const data = await resp.json();
+                const pending = data.pending_review;
+                const tp = data.true_positive;
+                const fp = data.false_positive;
+
+                if (data.total_matches > 0) {
+                    document.getElementById('statPending').textContent = pending + ' pending';
+                    document.getElementById('statPending').style.color = pending > 0 ? '#e17055' : '#00b894';
+                    document.getElementById('statReviewDetail').innerHTML =
+                        `<span style="color:#d63031;">${tp} True Positive</span> · <span style="color:#00b894;">${fp} False Positive</span>`;
+
+                    // Per-tier TP/FP
+                    const t1 = data.tier1 || {};
+                    const t2 = data.tier2 || {};
+                    const reviewed1 = t1.true_positive + t1.false_positive;
+                    const reviewed2 = t2.true_positive + t2.false_positive;
+                    document.getElementById('statTier1Review').innerHTML =
+                        t1.total > 0 ? `<span style="color:#00b894;">${reviewed1} reviewed</span> · <span style="color:#e17055;">${t1.pending} pending</span>` : '';
+                    document.getElementById('statTier2Review').innerHTML =
+                        t2.total > 0 ? `<span style="color:#00b894;">${reviewed2} reviewed</span> · <span style="color:#e17055;">${t2.pending} pending</span>` : '';
+                } else {
+                    document.getElementById('statPending').textContent = '—';
+                    document.getElementById('statReviewDetail').textContent = '';
+                    document.getElementById('statTier1Review').textContent = '';
+                    document.getElementById('statTier2Review').textContent = '';
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // --- History ---
+        async function loadHistory() {
+            try {
+                const resp = await fetch('/api/uploads');
+                const batches = await resp.json();
+                const list = document.getElementById('uploadHistory');
+                if (!batches.length) {
+                    list.innerHTML = '<li class="empty-state"><div class="icon">&#128203;</div><p>No uploads yet.</p></li>';
+                    return;
+                }
+                list.innerHTML = batches.map(b => `
+                    <li>
+                        <div class="batch-info">
+                            <span class="batch-name">${b.filename}</span>
+                            <span class="batch-meta">${b.record_count} subjects &middot; ${new Date(b.uploaded_at).toLocaleString()}</span>
+                        </div>
+                        <button class="btn btn-danger btn-sm" onclick="deleteBatch(${b.id}, '${b.filename}')">Remove</button>
+                    </li>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function deleteBatch(id, name) {
+            if (!confirm(`Remove "${name}" from master list? This will delete all subjects from this batch.`)) return;
+            try {
+                await fetch(`/api/uploads/${id}`, { method: 'DELETE' });
+                loadHistory();
+                loadStats();
+            } catch (e) {
+                alert('Failed to delete: ' + e.message);
+            }
+        }
+
+        // --- User base ---
+        async function refreshUserBase() {
+            const btn = document.getElementById('refreshBtn');
+            btn.disabled = true;
+            btn.textContent = 'Refreshing...';
+            try {
+                const resp = await fetch('/api/userbase/refresh', { method: 'POST' });
+                const data = await resp.json();
+                if (resp.ok) {
+                    document.getElementById('statUsers').textContent = data.total_users.toLocaleString();
+                    document.getElementById('statUsersSSN').textContent = data.users_with_ssn.toLocaleString() + ' with SSN';
+                    document.getElementById('statUsersAsOn').textContent = 'As on: ' + new Date().toLocaleString();
+                    alert('User base refreshed: ' + data.total_users.toLocaleString() + ' users loaded.');
+                } else {
+                    alert('Refresh failed: ' + (data.detail || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+            btn.disabled = false;
+            btn.textContent = 'Refresh User Base';
+        }
+
+        // --- Stats ---
+        async function loadStats() {
+            try {
+                const [subj, ub, results] = await Promise.all([
+                    fetch('/api/subjects/stats').then(r => r.json()),
+                    fetch('/api/userbase/info').then(r => r.json()),
+                    fetch('/api/results').then(r => r.json()),
+                ]);
+
+                document.getElementById('statSubjects').textContent = subj.total_subjects.toLocaleString();
+                document.getElementById('statBatches').textContent = subj.total_batches + ' batches uploaded';
+
+                if (ub.cached) {
+                    document.getElementById('statUsers').textContent = ub.total_users.toLocaleString();
+                    document.getElementById('statUsersSSN').textContent = ub.users_with_ssn.toLocaleString() + ' with SSN';
+                    document.getElementById('statUsersAsOn').textContent = 'As on: ' + new Date(ub.last_refreshed).toLocaleString();
+                } else {
+                    document.getElementById('statUsers').textContent = 'Not loaded';
+                    document.getElementById('statUsersSSN').textContent = 'Click "Refresh User Base"';
+                    document.getElementById('statUsersAsOn').textContent = '';
+                }
+
+                allResults = results;
+                const tier1 = results.filter(r => r.match_tier === 'Tier 1').length;
+                const tier2 = results.filter(r => r.match_tier === 'Tier 2').length;
+                document.getElementById('statTier1').textContent = tier1;
+                document.getElementById('statTier2').textContent = tier2;
+
+                loadReviewStats();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Init
+        loadStats();
+    </script>
+</body>
+</html>
